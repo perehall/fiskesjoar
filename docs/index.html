@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<title>Fiskesjöar i Sörmland</title>
+<meta name="claude:search" content="Interaktiv karta över sjöar i Sörmland där allmänheten får sportfiska, sorterade efter avstånd. Man söker en ort eller trycker på kartan, filtrerar på fiskart och fritt fiske och ser priser, fiskevårdsområdenas gränser och länkar till fiskekort. Fishing lake finder, lake map, fiskekarta.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14201b);--ink:light-dark(#13251d,#eef4ee);--mut:light-dark(#4c6157,#a5b8ad);--line:light-dark(#d5ded6,#2f4238);--sea:light-dark(#bcd9e6,#12303f);--rest:light-dark(#e6e9df,#18241e);--lan:light-dark(#cfdcb8,#26392c);--lake:light-dark(#9fc6d8,#1d4456);--road:light-dark(#fff,#4a5f52);--kort:light-dark(#0d5f86,#4fb0dc);--fri:light-dark(#d23c14,#ff7a4d);--omrade:light-dark(#6b5a8e,#b3a0dc);--on:light-dark(#fff,#14201b);--sel:light-dark(#edf3e4,#22342a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Familjen Grotesk",system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(330px,400px) minmax(0,1fr);overflow:hidden}
+aside{height:100%;overflow:auto}
+header{padding:18px 16px 12px;border-bottom:1px solid var(--line)}
+h1{font-size:30px;line-height:1.05;margin:0 0 12px;letter-spacing:-.01em}
+.sok{position:relative}
+input,button,select{font:inherit;color:inherit}
+label{font-size:14px;color:var(--mut);display:block;margin-bottom:4px}
+input,select{width:100%;height:46px;padding:0 12px;border:1.5px solid var(--mut);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--fri);outline-offset:2px}
+#forslag{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--mut);border-radius:8px;box-shadow:0 8px 24px #0004;max-height:290px;overflow:auto}
+#forslag[hidden]{display:none}
+#forslag li{padding:10px;border-radius:5px;cursor:pointer}#forslag li[aria-selected=true],#forslag li:hover{background:var(--sel)}
+#forslag span{color:var(--mut)}
+.rad{display:flex;gap:8px;margin-top:10px;align-items:end}.rad>*{flex:1}
+.btn{height:46px;border:1.5px solid var(--mut);border-radius:8px;background:none;cursor:pointer;padding:0 12px}
+.btn[aria-pressed=true]{background:var(--fri);border-color:var(--fri);color:var(--on);font-weight:600}
+#nara{width:100%;margin-top:10px;background:var(--kort);border-color:var(--kort);color:var(--on);font-weight:600}
+#status{margin:0;padding:10px 16px;font-size:14px;color:var(--mut)}
+#lista{list-style:none;margin:0;padding:0}
+#lista>li{border-top:1px solid var(--line)}
+#lista button.sjo{width:100%;min-height:56px;padding:10px 16px;border:0;background:none;text-align:start;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
+#lista .vald{background:var(--sel)}
+.namn{font-weight:600;font-size:18px}.km{font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.typ{font-size:14px;color:var(--kort);font-weight:500;grid-column:1/-1}.fritt .typ{color:var(--fri)}.omrade .typ{color:var(--omrade)}
+.mer{padding:0 16px 14px}.mer p{margin:0 0 8px}.mer .liten{font-size:14px;color:var(--mut)}
+.mer a{display:inline-flex;align-items:center;min-height:44px;margin-right:16px;color:var(--kort);font-weight:600;text-underline-offset:3px}
+footer{padding:16px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}footer a{color:inherit}footer p{margin:0 0 8px}
+#karta{height:100%;background:var(--sea);z-index:0;font:inherit}
+.leaflet-container a{color:inherit}.leaflet-control-attribution{background:var(--bg)!important;color:var(--mut);font-size:13px}
+.leaflet-bar a{background:var(--bg)!important;color:var(--ink)!important;width:44px!important;height:44px!important;line-height:44px!important}
+.txt{background:none;border:0;box-shadow:none;padding:0;color:var(--ink);font:500 13px "Familjen Grotesk",sans-serif;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg);white-space:nowrap}.txt::before{display:none}
+.ort{font-weight:700;font-size:14px}
+.sjnamn{font-weight:700;font-size:14px;font-style:italic}
+.har{width:22px!important;height:22px!important;margin:-11px 0 0 -11px!important;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+@media(max-width:700px){body{grid-template:42% minmax(0,1fr)/minmax(0,1fr)}#karta{grid-row:1}h1{font-size:26px}}
+</style></head><body>
+<aside>
+<header><h1>Fiskesjöar i Sörmland</h1>
+<div class="sok"><label for="ort">Sök ort, eller tryck på kartan</label>
+<input id="ort" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="forslag" placeholder="Till exempel Malmköping"><ul id="forslag" role="listbox" hidden></ul></div>
+<button id="nara" class="btn" hidden>Använd min position</button>
+<div class="rad"><div><label for="art">Fiskart</label><select id="art"><option value="">Alla arter</option></select></div>
+<button id="fri" class="btn" aria-pressed="false">Bara fritt fiske</button></div></header>
+<p id="status" role="status">Hämtar kartan …</p>
+<ol id="lista"></ol>
+<footer><p>Avståndet är fågelvägen till närmaste strand, inte till en viss fiskeplats. Kontrollera alltid regler, priser och fredningstider hos föreningen eller på <a href="https://www.svenskafiskeregler.se">svenskafiskeregler.se</a> innan du fiskar. Din position används bara i webbläsaren och skickas inte vidare av kartan.</p>
+<p>En sjö som saknas i listan kan ändå gå att fiska i. Uppgifterna är sammanställda i december 2026 från Länsstyrelsens Fiskekartan, Länsstyrelsen Södermanlands fiskeguide, iFiske och föreningarnas sidor. Fiskevårdsområden: Länsstyrelsen. Kartdata: © OpenStreetMaps bidragsgivare, Overture Maps.</p></footer>
+</aside>
+<div id="karta" aria-label="Karta över fiskesjöar"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='fiskesjoar-sormland';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const norm=s=>s.toLocaleLowerCase('sv');
+let S={plats:{namn:'Nyköping',lat:58.7545,lon:17.0121},art:'',fri:false,vald:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch{}
+const spara=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+window.claude?.hot?.snapshot?.(()=>S);
+let omraden=[],sjoar=[],orter=[],traff=[],aktiv=0,lager={},marken;
+const css=n=>{const p=el('i');p.style.color=`var(--${n})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+const map=L.map('karta',{preferCanvas:true,zoomControl:false,minZoom:7,maxZoom:14,zoomSnap:.5}).setView([59.02,16.7],9);
+L.control.zoom({position:'topright',zoomInTitle:'Zooma in',zoomOutTitle:'Zooma ut'}).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('© OpenStreetMap, Overture Maps');
+const gransen=L.geoJSON(null,{interactive:false,style:()=>({fill:false,color:css('fri'),weight:3,dashArray:'7 6'})}).addTo(map);
+let grund,ortlager=L.layerGroup().addTo(map);
+
+function stilGrund(f){const p=f.properties;
+ if(p.k==='rest')return{stroke:false,fillColor:css('rest'),fillOpacity:1};
+ if(p.k==='lan')return{stroke:false,fillColor:css('lan'),fillOpacity:1};
+ if(p.k==='kom')return{fill:false,color:css('mut'),weight:1,opacity:.55,dashArray:'3 4'};
+ if(p.k==='vatten')return{stroke:false,fillColor:css('lake'),fillOpacity:1};
+ return{fill:false,color:css('road'),weight:p.c==='primary'?1.5:2.5}}
+function stilSjo(f){const p=f.properties,v=S.vald===p.id,syns=passar(p),c=css({fritt:'fri',kort:'kort',omrade:'omrade'}[p.typ]);
+ return{fillColor:syns?c:css('lake'),fillOpacity:syns&&p.typ==='fritt'&&p.ha>20000?.55:1,color:v?css('ink'):c,weight:v?3:syns?1:0}}
+const passar=p=>(!S.art||p.arter.includes(S.art))&&(!S.fri||p.typ==='fritt');
+
+// Avstånd i km till närmaste strandlinje, i ett plan kring startpunkten.
+function avstand(g,o){const ky=111.2,kx=111.32*Math.cos(o.lat*Math.PI/180);let b=1/0;
+ const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+ for(const poly of polys){let inne=false;for(const ring of poly)for(let i=1;i<ring.length;i++){
+  const ax=(ring[i-1][0]-o.lon)*kx,ay=(ring[i-1][1]-o.lat)*ky,bx=(ring[i][0]-o.lon)*kx,by=(ring[i][1]-o.lat)*ky,dx=bx-ax,dy=by-ay;
+  const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));b=Math.min(b,Math.hypot(ax+t*dx,ay+t*dy));
+  if((ay>0)!==(by>0)&&0<ax-ay*dx/dy)inne=!inne}
+  if(inne)return 0}
+ return b}
+const km=d=>d<.05?'vid sjön':d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d)+' km';
+const lank=(h,t)=>{const a=el('a','',t);a.href=/^https?:/.test(h)?h:'#';a.target='_blank';a.rel='noopener';return a};
+
+function rita(){const l=$('lista');l.replaceChildren();
+ const syn=sjoar.filter(f=>passar(f.properties)).sort((a,b)=>a.d-b.d);
+ $('status').textContent=syn.length?`${syn.length} fiskevatten, närmast ${S.plats.namn} först`:'Inga fiskevatten passar filtret. Välj en annan art.';
+ for(const f of syn){const p=f.properties,v=S.vald===p.id,li=el('li',(v?'vald ':'')+p.typ),b=el('button','sjo');
+  b.setAttribute('aria-expanded',v);b.append(el('span','namn',p.namn),el('span','km',km(f.d)),el('span','typ',{fritt:'Fritt med handredskap',kort:'Fiskekort krävs',omrade:'Oklart om fiske är upplåtet'}[p.typ]));
+  b.onclick=()=>valj(v?null:p.id,true);li.append(b);
+  if(v){const m=el('div','mer');
+   if(p.arter.length)m.append(el('p','','Arter: '+p.arter.join(', ')));
+   if(p.pris)m.append(el('p','',p.pris));
+   if(p.info)m.append(el('p','',p.info));
+   m.append(el('p','liten',`${p.ha.toLocaleString('sv')} hektar, ${p.kommun.length>4?p.kommun.length+' kommuner':p.kommun.join(', ')}`));
+   const om=omraden.find(a=>a.properties.sjoar.includes(p.id));if(om)m.append(el('p','liten','Streckad linje på kartan: '+om.properties.namn.replace(/ fvof$/,' fiskevårdsområde')+'.'));
+   if(p.kort)m.append(lank(p.kort,'Fiskekort och regler'));
+   if(p.kalla!==p.kort)m.append(lank(p.kalla,'Källa'));
+   m.append(lank(`https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`,'Vägbeskrivning'));li.append(m)}
+  l.append(li)}
+ gransen.clearLayers();for(const a of omraden)if(a.properties.sjoar.includes(S.vald))gransen.addData(a);
+ for(const f of sjoar){const y=lager[f.properties.id];y.setStyle(stilSjo(f));
+  const t=y.getTooltip(),e=t?.getElement();if(e)e.style.display=passar(f.properties)?'':'none'}
+}
+function valj(id,zoom){S.vald=id;spara();rita();
+ if(id){if(zoom)map.fitBounds(lager[id].getBounds(),{maxZoom:12,padding:[30,30]});
+  requestAnimationFrame(()=>document.querySelector('.vald')?.scrollIntoView({block:'nearest'}))}}
+function flytta(p,visa){S.plats=p;spara();for(const f of sjoar)f.d=avstand(f.geometry,p);
+ if(marken)marken.setLatLng([p.lat,p.lon]);else marken=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'har'}),interactive:false}).addTo(map);
+ rita();if(visa){const n=sjoar.filter(f=>passar(f.properties)).sort((a,b)=>a.d-b.d).slice(0,3),b=L.latLngBounds([[p.lat,p.lon]]);
+  for(const f of n)b.extend(f.properties.ha>20000?[p.lat,p.lon]:lager[f.properties.id].getBounds());map.fitBounds(b,{padding:[30,30],maxZoom:11})}}
+
+function forslag(){const q=norm($('ort').value.trim()),u=$('forslag');
+ traff=q.length<2?[]:[...orter.filter(o=>norm(o[0]).startsWith(q)),...orter.filter(o=>!norm(o[0]).startsWith(q)&&norm(o[0]).includes(q))].slice(0,7);
+ u.replaceChildren(...traff.map((o,i)=>{const li=el('li','',o[0]);li.id='f'+i;li.setAttribute('role','option');li.setAttribute('aria-selected',i===aktiv);if(o[1]&&o[1]!==o[0])li.append(el('span','',', '+o[1]));
+  li.onpointerdown=e=>{e.preventDefault();ta(i)};return li}));
+ if(q.length>1&&!traff.length)u.append(el('li','','Ingen ort hittades. Tryck på kartan i stället.'));
+ u.hidden=q.length<2;$('ort').setAttribute('aria-expanded',!u.hidden);
+ traff.length?$('ort').setAttribute('aria-activedescendant','f'+aktiv):$('ort').removeAttribute('aria-activedescendant')}
+function ta(i){const o=traff[i];if(!o)return;$('ort').value=o[0];$('forslag').hidden=true;$('ort').setAttribute('aria-expanded',false);$('ort').blur();S.vald=null;flytta({namn:o[0],lat:o[2],lon:o[3]},true)}
+$('ort').oninput=()=>{aktiv=0;forslag()};
+$('ort').onfocus=()=>$('ort').select();
+$('ort').onblur=()=>{$('forslag').hidden=true;$('ort').setAttribute('aria-expanded',false)};
+$('ort').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(traff.length){aktiv=(aktiv+(e.key==='ArrowDown'?1:-1)+traff.length)%traff.length;forslag()}}
+ else if(e.key==='Enter')ta(aktiv);else if(e.key==='Escape')$('forslag').hidden=true};
+$('art').onchange=()=>{S.art=$('art').value;spara();rita()};
+$('fri').onclick=()=>{S.fri=!S.fri;$('fri').setAttribute('aria-pressed',S.fri);spara();rita()};
+map.on('click',e=>{$('ort').value='';flytta({namn:'vald punkt',lat:e.latlng.lat,lon:e.latlng.lng})});
+// Positionsknappen visas bara där webbläsaren tillåter det, vilket kräver egen webbadress.
+const pol=document.permissionsPolicy||document.featurePolicy;
+const kanPos=navigator.geolocation&&window.isSecureContext&&(pol?pol.allowsFeature('geolocation'):window===top);
+function minPosition(){$('status').textContent='Söker din position …';
+ navigator.geolocation.getCurrentPosition(p=>{$('ort').value='';S.vald=null;flytta({namn:'dig',lat:p.coords.latitude,lon:p.coords.longitude},true)},
+ e=>{rita();$('status').textContent=(e.code===1?'Webbläsaren fick inte använda din position. Tillåt plats för sidan':'Din position kunde inte hämtas. Försök igen')+`, eller sök en ort. Visar avstånd från ${S.plats.namn}.`},{timeout:15000,maximumAge:60000,enableHighAccuracy:true})}
+if(kanPos){$('nara').hidden=false;$('nara').onclick=minPosition}
+function etiketter(){ortlager.clearLayers();const z=map.getZoom(),min=z<8.5?3:z<10.5?2:1,b=map.getBounds(),tagna=[];
+ for(const o of orter){if(o[4]<min)break;if(!b.contains([o[2],o[3]]))continue;const p=map.latLngToContainerPoint([o[2],o[3]]);
+  if(tagna.some(t=>Math.abs(t.x-p.x)<85&&Math.abs(t.y-p.y)<24))continue;tagna.push(p);
+  L.tooltip({permanent:true,direction:'top',offset:[0,-8],className:'txt ort',interactive:false}).setLatLng([o[2],o[3]]).setContent(el('span','',o[0])).addTo(ortlager)}
+ for(const f of sjoar){const p=f.properties,y=lager[p.id],vill=p.ha>(z<9.5?1e9:z<10.5?700:z<11.5?90:0),q=map.latLngToContainerPoint(p.c);
+  const fri=vill&&!tagna.some(t=>Math.abs(t.x-q.x)<90&&Math.abs(t.y-q.y)<22);if(fri)tagna.push(q);
+  if(fri&&passar(p))L.tooltip({permanent:true,direction:'center',className:'txt sjnamn '+p.typ,interactive:false}).setLatLng(p.c).setContent(el('span','',p.namn)).addTo(ortlager)}}
+map.on('moveend',etiketter);
+async function start(sparat){if(sparat?.plats)Object.assign(S,sparat);
+ try{const[b,l,o,a]=await Promise.all(['base','lakes','places','areas'].map(n=>window.DATA?DATA[n]:fetch(`data/${n}.json`).then(r=>{if(!r.ok)throw r.status;return r.json()})));
+  orter=o;grund=L.geoJSON(b,{style:stilGrund,interactive:false}).addTo(map);sjoar=l;omraden=a;
+  L.geoJSON(l,{style:stilSjo,onEachFeature(f,y){lager[f.properties.id]=y;y.on('click',e=>{L.DomEvent.stop(e);valj(f.properties.id)})}}).addTo(map);
+  const arter=[...new Set(l.flatMap(f=>f.properties.arter))].sort((a,b)=>a.localeCompare(b,'sv'));
+  for(const a of arter)$('art').append(new Option(a[0].toUpperCase()+a.slice(1),a));
+  $('art').value=S.art;$('fri').setAttribute('aria-pressed',S.fri);
+  flytta(S.plats,false);etiketter();if(kanPos)minPosition();
+  const om=()=>{grund.setStyle(stilGrund);rita()};matchMedia('(prefers-color-scheme:dark)').addEventListener('change',om);
+  new MutationObserver(om).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ }catch(e){console.error(e);$('status').textContent='Kartan kunde inte hämtas. Ladda om sidan.'}}
+for(const i of['art','fri'])$(i).addEventListener(i==='art'?'change':'click',()=>etiketter());
+window.claude?.hot?.ready?window.claude.hot.ready(start):start();
+}
+</script></body></html>
