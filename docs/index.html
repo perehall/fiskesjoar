@@ -162,7 +162,7 @@ function etiketter(){ortlager.clearLayers();const z=map.getZoom(),min=z<8.5?3:z<
   if(fri&&passar(p))L.tooltip({permanent:true,direction:'center',className:'txt sjnamn '+p.typ,interactive:false}).setLatLng(p.c).setContent(el('span','',p.namn)).addTo(ortlager)}}
 map.on('moveend',etiketter);
 async function start(sparat){if(sparat?.plats)Object.assign(S,sparat);
- try{const[b,l,o,a]=await Promise.all(['base','lakes','places','areas'].map(n=>window.DATA?DATA[n]:fetch(`data/${n}.json`).then(r=>{if(!r.ok)throw r.status;return r.json()})));
+ try{const[b,l,o,a]=await Promise.all(['base','lakes','places','areas'].map(n=>window.DATA?DATA[n]:fetch(`data/${n}.json`,{cache:"no-cache"}).then(r=>{if(!r.ok)throw r.status;return r.json()})));
   orter=o;grund=L.geoJSON(b,{style:stilGrund,interactive:false}).addTo(map);sjoar=l;omraden=a;
   L.geoJSON(l,{style:stilSjo,onEachFeature(f,y){lager[f.properties.id]=y;y.on('click',e=>{L.DomEvent.stop(e);if(f.properties.typ==='okand'&&!S.alla)S.alla=$('alla').checked=true;valj(f.properties.id)})}}).addTo(map);
   const arter=[...new Set(l.flatMap(f=>f.properties.arter))].sort((a,b)=>a.localeCompare(b,'sv'));
