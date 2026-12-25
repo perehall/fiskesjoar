@@ -115,6 +115,8 @@ function rita(){const l=$('lista');l.replaceChildren();
    const om=omraden.find(a=>a.properties.sjoar.includes(p.id));if(om)m.append(el('p','liten','Streckad linje på kartan: '+om.properties.namn.replace(/ fvof$/,' fiskevårdsområde')+'.'));
    if(p.kort)m.append(lank(p.kort,'Fiskekort och regler'));
    if(p.kalla&&p.kalla!==p.kort)m.append(lank(p.kalla,'Källa'));
+   if(p.artkalla&&p.artkalla!==p.kalla&&p.artkalla!==p.kort)m.append(lank(p.artkalla,'Källa till arterna'));
+   if(!p.arter.length)m.prepend(el('p','','Arter: ingen uppgift hittad ännu.'));
    if(p.ha<20000)m.append(lank(`https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`,'Vägbeskrivning'));li.append(m)}
   l.append(li)}
  gransen.clearLayers();for(const a of omraden)if(a.properties.sjoar.includes(S.vald))gransen.addData(a);

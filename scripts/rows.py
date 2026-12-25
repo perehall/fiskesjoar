@@ -5,8 +5,8 @@ LST='https://www.lansstyrelsen.se/sodermanland/djur/fiske/fiskeregler-och-sportf
 I='https://www.ifiske.se/fiske-'
 rows=[]
 def r(id,namn,ids,typ,arter,pris,not_,kort,kalla):rows.append(dict(id=id,namn=namn,ids=ids.split(),typ=typ,arter=arter,pris=pris,info=not_,kort=kort,kalla=kalla))
-r('malaren','Mälaren','64dd5867-d40d','fritt',[Z],'','Fritt fiske med handredskap enligt Länsstyrelsens fiskeguide. Trolling, dragrodd, ismete och angelfiske ingår inte. Källan anger inte alla arter.','',GU)
-r('hjalmaren','Hjälmaren','efa64b8f-2424','fritt',[Z],'','Fritt fiske med handredskap enligt Länsstyrelsens fiskeguide. Trolling, dragrodd, ismete och angelfiske ingår inte. Källan anger inte alla arter.','',GU)
+r('malaren','Mälaren','64dd5867-d40d','fritt',[Z],'','Fritt fiske med handredskap enligt Länsstyrelsens fiskeguide. Trolling, dragrodd, ismete och angelfiske ingår inte. ','',GU)
+r('hjalmaren','Hjälmaren','efa64b8f-2424','fritt',[Z],'','Fritt fiske med handredskap enligt Länsstyrelsens fiskeguide. Trolling, dragrodd, ismete och angelfiske ingår inte. ','',GU)
 for i,n,k in [('taljasjon','Taljasjön','e108cce1-aadf'),('gardsjon','Gårdsjön','142239a5-b01d')]:
     r(i,n,k,'fritt',[A,B,G,Z,M],'','Fritt handredskapsfiske på kommunens vatten enligt Länsstyrelsens fiskeguide. Andra delar av sjön kan ha andra regler.','',GU)
 r('baven','Båven','43c99a04-d23d a7110a75-8ce8 901a71a0-645f','kort',[A,G,Z,B,M,L,S,'sutare'],'Dygn 50 kr, vecka 100 kr, år 300 kr','Priserna gäller bara Norra Båven (Sparreholm), en mindre del av sjön. Resten har andra upplåtare.',I+'baven-norra.htm',LST)
@@ -33,7 +33,7 @@ for i,n,k,x in [('gravsjon','Grävsjön','77888609-a7a0',''),('kullasjon','Kulla
 for i,n,k in [('djulosjon','Djulösjön','188987ad-75d3'),('backasjon','Backasjön','56098d1d-80a3'),('duveholmssjon','Duveholmssjön','56c237d7-9b74')]:
     r(i,n,k,'kort',[A,B,G,Z,M],'','Fiskekort hos turistbyrån i Katrineholm enligt Länsstyrelsens fiskeguide. Kontrollera att försäljningen finns kvar.','',GU)
 r('regnaren','Regnaren och Ålsjön','78b442ab-6815 cfa986f1-efcd','kort',[G,Z],'','Ligger strax utanför länsgränsen. Kortet betalas med Swish eller hos ombud.','https://regnaren-alsjonfiske.se/','https://regnaren-alsjonfiske.se/')
-r('navsjon','Nävsjön','5a9afa35-6c36','kort',[],'','Föreningen har egen webbplats med priser och regler. Arter saknas i källan.','http://navsjon.nu/',LST)
+r('navsjon','Nävsjön','5a9afa35-6c36','kort',[R,G,A,'sutare'],'Fiskekort 200 kr, familjekort 220 kr','Regnbåge sätts in löpande under den isfria tiden. Även vitfisk finns. Högst 3 fiskar per person, ekolod är inte tillåtet. Båt hyrs för 180 kr per dag.','https://www.navsjon.nu/regler/','https://www.navsjon.nu/om-navsjon/')
 r('ljusgryten','Ljusgryten','1474768f-f286','kort',[],'','Listad som fiskevatten av Länsstyrelsen. Se föreningens sida för regler och kort.','http://www.forssjofvf.se/kontakt/ljusgryten/',LST)
 for i,n,k in [('storsjon','Storsjön (Ericsberg)','038f1acc-3523'),('honstorpasjon','Hönstorpasjön','9b25d3c0-c127')]:
     r(i,n,k,'kort',[],'Halvår 250 kr, år 400 kr','Korten säljs på Ericsbergs gårdskontor. Extra vatten kostar mer. Arter saknas i källan.','http://www.ericsberg.se/jakt_fiske/fiske/','http://www.ericsberg.se/jakt_fiske/fiske/')
@@ -72,4 +72,51 @@ r('norranykopingsan','Norra Nyköpingsån','','kort',[A,G,Z,B,M,L,'havsöring','
 r('trosaan','Trosaån','','kort',[A,G,Z,B,M,L,'havsöring','id'],'Dag 150 kr, säsong 1 000 kr','Säsong 1 januari till 14 september. All fisk ska släppas tillbaka. Unga till och med 19 år hämtar ett gratis ungdomskort.',I+'trosaan.htm',I+'trosaan.htm')
 r('svartaan','Svärtaån nedre','','kort',[A,G,Z,M,'id','sutare'],'','En kort sträcka på cirka 280 meter. Ån är stängd 1 januari till 31 mars. Fiske bara från östra sidan.',I+'svartaan-nedre.htm',I+'svartaan-nedre.htm')
 r('eskilstunaan','Eskilstunaån och Torshällaån','','fritt',[A,G,B,M,R,'öring','sutare'],'','Gratis på stora delar av ån. Fiskekort kan krävas på vissa sträckor, och i Torshällaån är allt fiske förbjudet delar av året.','https://www.eskilstuna.se/kultur-och-fritid/idrott-motion-och-friluftsliv/fiske/fredade-perioder-i-torshalla','https://visiteskilstuna.se/eng/visiteskilstuna.se/see--do/nature/fishing')
+
+# Arter: fullständigare listor än i huvudkällan. Ål och mal är fridlysta eller har fiskeförbud och tas inte med.
+N,SA,RU,BJ,LO,GE,SU='nors sarv ruda björkna löja gers sutare'.split()
+FG='https://www.lansstyrelsen.se/download/18.6ae610001636c9c68e53120f/1529314056337/Fiskeguide%202010.pdf'
+BR='https://www.lansstyrelsen.se/download/18.6ae610001636c9c68e531561/1529317579741/Fiskebroschyr.pdf'
+SG='https://sportfiskeguide.se/old_/spfguide/eng/water/akerskro.htm';F='https://fishbrain.com/fishing-waters/'
+FI='Arterna kommer från sportfiskares fångstrapporter, så fler arter kan finnas.'
+AR={
+ 'malaren':([A,G,Z,L,S,'siklöja','asp',B,BJ,M,LO,GE,N,SU,'öring','lax'],'https://pub.epsilon.slu.se/id/document/12297385',''),
+ 'hjalmaren':([A,G,Z,L,S,'asp',B,BJ,'faren',M,LO,GE,N,SU,RU,SA],FG,''),
+ 'baven':([A,G,Z,L,S,B,BJ,M,LO,GE,N,SU,RU,SA,'stensimpa'],I+'baven-norra.htm',''),
+ 'nedingen':([A,G,Z,L,B,BJ,M,LO,GE,SU,RU,SA],I+'nedingen.htm',''),
+ 'tisnaren':([A,G,Z,L,S,B,BJ,M,LO,GE,N,SU,RU,SA],I+'tisnaren.htm',''),
+ 'yngaren':([A,G,Z,L,S,B,M,N],I+'yngarens-o-maskarens.htm',''),
+ 'klammingen':([A,G,Z,S,B,M,N,SU,RU],I+'gnestaortens-fvof.htm',''),
+ 'frosjon':([A,G,Z,S,B,M,N,SU,RU],I+'gnestaortens-fvof.htm',''),
+ 'aspen':([A,G,L,M,RU],I+'aspen.htm',''),
+ 'ekebysjon':([A,G,Z,B,M,LO,SU,SA],I+'ekebysjon.htm',''),
+ 'uttersjon':([A,G,R,M,SU,SA],I+'uttersjon.htm',''),
+ 'kolsnaren':([A,G,Z,L,R,M,SU],I+'kolsnaren-och-viren.htm',''),
+ 'viren':([A,G,Z,L,R,M,SU],I+'kolsnaren-och-viren.htm',''),
+ 'oljaren':([A,G,Z,'asp',M],FG,''),
+ 'regnaren':([A,G,Z],FG,''),
+ 'visnaren':([A,G,Z],F+'_UvG1AVu/visnaren',FI),
+ 'goksjon':([A,G,M,R],F+'wmIvKVRM/goksjon',FI),
+ 'millsjon':([A,G],SG,'Källan anger abborre och gädda för naturvattnen i Åkers kronopark, inte för just den här sjön.'),
+ 'ljusgryten':([R,'öring'],'https://www.naturkartan.se/en/sodermanlands-lan/ljusgryten','Fisk sätts ut under hela året.'),
+ 'storsjon':([A],F+'SH5Vh4C8/storsjon',FI),
+ 'nasnaren':([A,G],F+'DHZ_cqJr/nasnaren',FI),
+ 'malmsjon':([G],F+'3l4idrIs/malmsjon',FI),
+ 'lovsjon':([A,G,M],F+'VCImop3j/lovsjon',FI),
+ 'forssjosjon':([A,G,Z],F+'k_8kfHcS/forssjosjon',FI),
+ 'asten':([A,G,Z,N,SU],FG,''),
+ 'henaren':([A,G,Z,N,SU],FG,''),
+ 'kvarnsjon':([A,G,Z,N,SU],FG,''),
+ 'orrhammaren':([A,B,G,Z,M],BR,''),
+ 'mellosasjon':([A,G,Z],FG,''),
+ 'nykopingsan':([A,G,Z,L,R,'lax','havsöring','id','vimma',B,BJ,M,LO,GE,N,SU,RU,SA],I+'nykopingsan.htm',''),
+ 'norranykopingsan':([A,G,Z,L,'lax','havsöring','öring',B,M,LO,GE,N,SU,RU,'karp','gräskarp'],I+'norra-nykopingsan.htm',''),
+ 'trosaan':([A,G,Z,L,'lax','havsöring','öring',R,'id','asp','vimma','stäm',B,BJ,M,LO,GE,N,SU,RU,SA],I+'trosaan.htm',''),
+ 'svartaan':([A,G,Z,'id','vimma','stäm',B,BJ,M,LO,GE,SU,RU,SA],I+'svartaan-nedre.htm',''),
+ 'eskilstunaan':([A,G,R,'öring','harr',B,M,SU,SA],BR,''),
+}
+assert not set(AR)-{x['id'] for x in rows}
+for x in rows:
+    if x['id'] in AR:
+        x['arter'],x['artkalla'],t=AR[x['id']];x['info']=(x['info'].replace('Arter saknas i källan.','').strip()+' '+t).strip()
 json.dump(rows,open(sys.argv[1],'w'),ensure_ascii=False)
