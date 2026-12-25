@@ -1,3 +1,4 @@
+import os
 import sys,json,re,collections,warnings,pyarrow.parquet as pq,shapely
 from shapely import wkb
 from shapely.ops import transform,linemerge
@@ -59,6 +60,17 @@ for w in rd('water'):
         okanda.append((k,nm,g)); continue
     if g.area>8e4 and g.is_valid and g.intersects(box) and w['class'] not in('wastewater',): base.append(feat(geo(g,40,5000),k='vatten',n=(w['names'] or {}).get('primary') if g.area>8e5 else None))
 lakes=[]
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import arter
+slu=arter.las(D+'/arter_slu.json',lambda x,y:transform(F,shapely.Point(x,y)))
+# Vatten där utsatt fisk är huvudsaken: föreningens egna uppgifter gäller
+EGNA={'navsjon','holmsjon','algsjon','tallsjon','jungfrun','ljusgryten','uttersjon','ostersjon'}
+def slu_arter(p,g):
+    if p['id'] in EGNA or p.get('utanyta'):return
+    a,ar,k=arter.arter(slu,p['namn'],g);nya=[x for x in a if x not in p['arter']]
+    if not nya:return
+    if ar>=arter.MODERN:p['arter']=p['arter']+nya
+    else:p['aldre']=nya
+    p['artar']=ar;p['slu']=k
 for r in rows:
     assert G[r['id']] and len(G[r['id']])==max(1,len(r['ids'])),r['id']
     g=G[r['id']][0] if r['id']=='ostersjon' else shapely.union_all(G[r['id']]);a=g.area/1e4
@@ -67,10 +79,18 @@ for r in rows:
     p['kommun']=[] if r['id']=='ostersjon' else [n for n,h in kom if h.intersects(g)and h.intersection(g).area>1e4]
     if r['id']=='ostersjon': p['kommun']=['Nyköping','Oxelösund','Trosa'];p['c']=[58.68,17.35]
     if not r['ids']: p['utanyta']=1
-    lakes.append(feat(f,**p))
+    slu_arter(p,g);lakes.append(feat(f,**p))
+# Fångstrapporter från Fishbrain, matchade på namn och läge: id-början -> (arter, sida)
+FB={'6e1c7bce':('abborre gädda gös','puMn-8q7/sillen'),'d82ceab0':('abborre gädda','YuCfXZNh/eklangen'),'0a9149ca':('abborre gädda gös','CR_xNedw/gisesjon'),
+ '8bcf699f':('abborre gädda gös','kcKeAbBo/lannasjon'),'fe96cedf':('abborre braxen','X0qw1Pd4/hensjon'),'cd1ad311':('abborre gädda regnbåge','ACyKCV-O/brosjon'),
+ 'b96244cc':('abborre gädda sarv','dGLn5JdE/mortsjon'),'c1b2a47e':('abborre gädda','XRQtM1fl/hosjon'),'c4cf9104':('abborre gädda sutare regnbåge','ijiorYEW/bredsjon')}
 for k,nm,g in okanda:
     c=transform(B,g.representative_point())
-    lakes.append(feat(geo(g,30,2000),id='x'+k,namn=nm,typ='okand',arter=[],pris='',info='Uppgift om fiskekort eller fritt fiske saknas. Fråga markägaren eller fiskerättsägaren innan du fiskar.',kort='',kalla='',ha=round(g.area/1e4),c=[round(c.y,4),round(c.x,4)],kommun=[n for n,h in kom if h.intersection(g).area>1e4]))
+    p=dict(id='x'+k,namn=nm,typ='okand',arter=[],pris='',info='Uppgift om fiskekort eller fritt fiske saknas. Fråga markägaren eller fiskerättsägaren innan du fiskar.',kort='',kalla='',ha=round(g.area/1e4),c=[round(c.y,4),round(c.x,4)],kommun=[n for n,h in kom if h.intersection(g).area>1e4])
+    if k[:8] in FB:
+        a,u=FB[k[:8]];p['arter']=a.split();p['artkalla']='https://fishbrain.com/fishing-waters/'+u
+        p['info']+=' Arterna kommer från sportfiskares fångstrapporter, så fler arter kan finnas.'
+    slu_arter(p,g);lakes.append(feat(geo(g,30,2000),**p))
 rl=collections.defaultdict(list)
 for x in rd('roads'):
     if x['class'] in('motorway','trunk','primary'):

@@ -58,7 +58,7 @@ footer{padding:16px;font-size:14px;color:var(--mut);border-top:1px solid var(--l
 <p id="status" role="status">Hämtar kartan …</p>
 <ol id="lista"></ol>
 <footer><p>Avståndet är fågelvägen till närmaste strand, inte till en viss fiskeplats. Kontrollera alltid regler, priser och fredningstider hos föreningen eller på <a href="https://www.svenskafiskeregler.se">svenskafiskeregler.se</a> innan du fiskar. Din position används bara i webbläsaren och skickas inte vidare av kartan.</p>
-<p>Ett vatten som saknas i listan kan ändå gå att fiska i. Uppgifterna är sammanställda i december 2026 från Länsstyrelsens Fiskekartan, Länsstyrelsen Södermanlands fiskeguide, iFiske, Naturkartan, kommunerna och föreningarna. Fiskevårdsområden: Länsstyrelsen. Kartdata: © OpenStreetMaps bidragsgivare, Overture Maps.</p></footer>
+<p>Ett vatten som saknas i listan kan ändå gå att fiska i. Uppgifterna är sammanställda i december 2026 från Länsstyrelsens Fiskekartan, Länsstyrelsen Södermanlands fiskeguide, iFiske, Naturkartan, kommunerna, föreningarna och Fishbrain. Fler arter kommer från SLU:s provfisken (NORS) och databasen PIKE (Umeå universitet, CC BY 4.0) via GBIF. Fiskevårdsområden: Länsstyrelsen. Kartdata: © OpenStreetMaps bidragsgivare, Overture Maps.</p></footer>
 </aside>
 <div id="karta" aria-label="Karta över fiskevatten"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -87,7 +87,7 @@ function stilGrund(f){const p=f.properties;
  return{fill:false,color:css('road'),weight:p.c==='primary'?1.5:2.5}}
 function stilSjo(f){const p=f.properties,v=S.vald===p.id,syns=passar(p),c=css({fritt:'fri',kort:'kort',omrade:'omrade',okand:'mut'}[p.typ]);
  return{fillColor:syns?c:css('lake'),fillOpacity:syns&&p.typ==='fritt'&&p.ha>20000?.5:1,color:v?css('ink'):c,weight:p.ha>20000?0:v?3:syns?1:0}}
-const passar=p=>(p.typ!=='okand'||S.alla)&&(!S.art||p.arter.includes(S.art))&&(!S.fri||p.typ==='fritt');
+const passar=p=>(p.typ!=='okand'||S.alla)&&(!S.art||(p.arter.length?p.arter:p.aldre||[]).includes(S.art))&&(!S.fri||p.typ==='fritt');
 
 // Avstånd i km till närmaste strandlinje, i ett plan kring startpunkten.
 function avstand(g,o){const ky=111.2,kx=111.32*Math.cos(o.lat*Math.PI/180);let b=1/0;
@@ -109,6 +109,8 @@ function rita(){const l=$('lista');l.replaceChildren();
   b.onclick=()=>valj(v?null:p.id,true);li.append(b);
   if(v){const m=el('div','mer');
    if(p.arter.length)m.append(el('p','','Arter: '+p.arter.join(', ')));
+   if(p.aldre)m.append(el('p',p.arter.length?'liten':'',`${p.arter.length?'Fanns även':'Arter'} enligt en äldre inventering (${p.artar}): ${p.aldre.join(', ')}`));
+   if(!p.arter.length&&!p.aldre)m.append(el('p','','Arter: ingen uppgift hittad ännu.'));
    if(p.pris)m.append(el('p','',p.pris));
    if(p.info)m.append(el('p','',p.info));
    m.append(el('p','liten',`${p.utanyta?'':p.ha.toLocaleString('sv')+' hektar, '}${p.kommun.length>4?p.kommun.length+' kommuner':p.kommun.join(', ')}`));
@@ -116,7 +118,7 @@ function rita(){const l=$('lista');l.replaceChildren();
    if(p.kort)m.append(lank(p.kort,'Fiskekort och regler'));
    if(p.kalla&&p.kalla!==p.kort)m.append(lank(p.kalla,'Källa'));
    if(p.artkalla&&p.artkalla!==p.kalla&&p.artkalla!==p.kort)m.append(lank(p.artkalla,'Källa till arterna'));
-   if(!p.arter.length)m.prepend(el('p','','Arter: ingen uppgift hittad ännu.'));
+   if(p.slu)m.append(lank(p.slu==='nors'?'https://doi.org/10.15468/9meff0':'https://www.gbif.org/dataset/3b88fd26-936c-4fe7-bbb7-684ba6264cf1',p.slu==='nors'?'Provfisken (SLU)':'Fiskinventeringar (PIKE)'));
    if(p.ha<20000)m.append(lank(`https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`,'Vägbeskrivning'));li.append(m)}
   l.append(li)}
  gransen.clearLayers();for(const a of omraden)if(a.properties.sjoar.includes(S.vald))gransen.addData(a);
@@ -167,7 +169,7 @@ async function start(sparat){if(sparat?.plats)Object.assign(S,sparat);
  try{const[b,l,o,a]=await Promise.all(['base','lakes','places','areas'].map(n=>window.DATA?DATA[n]:fetch(`data/${n}.json`,{cache:"no-cache"}).then(r=>{if(!r.ok)throw r.status;return r.json()})));
   orter=o;grund=L.geoJSON(b,{style:stilGrund,interactive:false}).addTo(map);sjoar=l;omraden=a;
   L.geoJSON(l,{style:stilSjo,onEachFeature(f,y){lager[f.properties.id]=y;y.on('click',e=>{L.DomEvent.stop(e);if(f.properties.typ==='okand'&&!S.alla)S.alla=$('alla').checked=true;valj(f.properties.id)})}}).addTo(map);
-  const arter=[...new Set(l.flatMap(f=>f.properties.arter))].sort((a,b)=>a.localeCompare(b,'sv'));
+  const arter=[...new Set(l.flatMap(f=>[...f.properties.arter,...f.properties.aldre||[]]))].sort((a,b)=>a.localeCompare(b,'sv'));
   for(const a of arter)$('art').append(new Option(a[0].toUpperCase()+a.slice(1),a));
   $('art').value=S.art;$('fri').setAttribute('aria-pressed',S.fri);$('alla').checked=S.alla;
   flytta(S.plats,false);etiketter();if(kanPos)minPosition();

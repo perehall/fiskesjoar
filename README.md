@@ -14,6 +14,7 @@ Sidan ligger i `docs/` och är en statisk webbsida utan byggsteg. Testa lokalt:
     python3 scripts/fetch2.py data
     python3 scripts/fetch3.py data
     python3 scripts/fetch4.py data
+    python3 scripts/fetch5.py data
     sh scripts/fetch_lst.sh
     python3 scripts/sea.py data
     python3 scripts/rows.py data/rows.json
@@ -30,3 +31,7 @@ versioner tas bort efter en tid, så byt versionsnumret om hämtningen misslycka
 - Fiskevårdsområden: Länsstyrelsen (Fiskekartan)
 - Priser och arter: iFiske, Naturkartan, kommunerna, föreningarnas webbplatser och Länsstyrelsen Södermanlands fiskeguide
 - Kartdata: © OpenStreetMaps bidragsgivare (ODbL), via Overture Maps
+
+Fiskarter: föreningarnas egna uppgifter, iFiske och fiskeguiden i `rows.py`, kompletterade i
+`build.py` med SLU:s provfisken (NORS, CC0) och databasen PIKE (Umeå universitet, CC BY 4.0),
+båda via GBIF. Fynd före 1980 visas som äldre inventering med årtal.
